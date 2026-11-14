@@ -1,0 +1,15 @@
+.gradle/
+build/
+.idea/
+.DS_Store
+*.events.jsonl
+reports/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+*.apk
+*.aab

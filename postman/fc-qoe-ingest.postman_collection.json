@@ -1,0 +1,15 @@
+{ "info": { "name": "fc-qoe-ingest contract", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [ { "key": "baseUrl", "value": "http://localhost:8092" } ],
+  "item": [
+    { "name": "POST /v1/events → 202", "request": { "method": "POST", "url": "{{baseUrl}}/v1/events", "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "body": { "mode": "raw", "raw": "[{\"type\":\"session_start\",\"sessionId\":\"newman-0001\",\"titleId\":\"sintel\",\"platform\":\"webos\",\"tsMs\":1},{\"type\":\"first_frame\",\"sessionId\":\"newman-0001\",\"titleId\":\"sintel\",\"platform\":\"webos\",\"tsMs\":900,\"startupMs\":899},{\"type\":\"bogus\"}]" } },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('202', () => pm.response.to.have.status(202));", "pm.test('2 accepted, 1 rejected', () => pm.expect(pm.response.json()).to.eql({accepted:2,rejected:1}));" ] } } ] },
+    { "name": "POST /v1/events not an array → 400", "request": { "method": "POST", "url": "{{baseUrl}}/v1/events", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" } },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('400', () => pm.response.to.have.status(400));" ] } } ] },
+    { "name": "GET QoE report", "request": { "method": "GET", "url": "{{baseUrl}}/v1/reports/qoe" },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('200', () => pm.response.to.have.status(200));", "pm.test('webos row', () => pm.expect(pm.response.json().map(r => r.platform)).to.include('webos'));" ] } } ] },
+    { "name": "GET drop-off", "request": { "method": "GET", "url": "{{baseUrl}}/v1/reports/titles/sintel/dropoff?bucketSec=10" },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('200', () => pm.response.to.have.status(200));", "pm.test('shape', () => { const b = pm.response.json(); pm.expect(b.titleId).to.eql('sintel'); pm.expect(b.points).to.be.an('array'); });" ] } } ] },
+    { "name": "GET /metrics", "request": { "method": "GET", "url": "{{baseUrl}}/metrics" },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('200', () => pm.response.to.have.status(200));", "pm.test('ttff histogram', () => pm.expect(pm.response.text()).to.include('fc_qoe_ttff_ms_bucket'));" ] } } ] }
+  ] }

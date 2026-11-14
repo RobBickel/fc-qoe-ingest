@@ -1,0 +1,19 @@
+{
+  "title": "fire_channel QoE",
+  "uid": "fc-qoe",
+  "schemaVersion": 39,
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": { "list": [ { "name": "platform", "type": "query", "datasource": { "type": "prometheus" }, "query": "label_values(fc_qoe_events_total, platform)", "includeAll": true, "multi": true } ] },
+  "panels": [
+    { "type": "timeseries", "title": "TTFF p50 / p95 (ms)", "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "histogram_quantile(0.5, sum by (le, platform) (rate(fc_qoe_ttff_ms_bucket{platform=~\"$platform\"}[5m])))", "legendFormat": "p50 {{platform}}" },
+        { "expr": "histogram_quantile(0.95, sum by (le, platform) (rate(fc_qoe_ttff_ms_bucket{platform=~\"$platform\"}[5m])))", "legendFormat": "p95 {{platform}}" } ] },
+    { "type": "timeseries", "title": "Rebuffers per session start", "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [ { "expr": "sum by (platform) (rate(fc_qoe_events_total{type=\"rebuffer_start\",platform=~\"$platform\"}[5m])) / sum by (platform) (rate(fc_qoe_events_total{type=\"session_start\",platform=~\"$platform\"}[5m]))", "legendFormat": "{{platform}}" } ] },
+    { "type": "timeseries", "title": "Exits before video start (share of starts)", "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [ { "expr": "sum by (platform) (rate(fc_qoe_events_total{type=\"exit_before_start\",platform=~\"$platform\"}[5m])) / sum by (platform) (rate(fc_qoe_events_total{type=\"session_start\",platform=~\"$platform\"}[5m]))", "legendFormat": "{{platform}}" } ] },
+    { "type": "timeseries", "title": "Engagement changes (active / passive / abandoned)", "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [ { "expr": "sum by (platform) (rate(fc_qoe_events_total{type=\"state_change\",platform=~\"$platform\"}[5m]))", "legendFormat": "{{platform}}" } ] }
+  ]
+}
