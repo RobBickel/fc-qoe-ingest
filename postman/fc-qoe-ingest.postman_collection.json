@@ -124,9 +124,9 @@
       "request": {
         "method": "GET",
         "url": {
-          "raw": "{{base}}/v1/creator/titles/sintel/analytics?runtimeSec=888",
+          "raw": "{{baseUrl}}/v1/creator/titles/sintel/analytics?runtimeSec=888",
           "host": [
-            "{{base}}"
+            "{{baseUrl}}"
           ],
           "path": [
             "v1",
