@@ -49,6 +49,10 @@ fun Application.module(store: EventStore, corsOrigins: List<String> = emptyList(
                     ContentType.parse("application/problem+json"), HttpStatusCode.BadRequest)
             call.respond(CreatorAnalytics.report(store.all(), call.parameters["titleId"]!!, runtime, minSessions))
         }
+        get("/v1/metrics/titles") {
+            val days = call.request.queryParameters["days"]?.toIntOrNull()?.coerceIn(1, 365) ?: 30
+            call.respond(TitleMetrics.rollup(store.all(), System.currentTimeMillis(), days, minSessions))
+        }
         get("/v1/reports/qoe") { call.respond(Analytics.qoeByPlatform(store.all())) }
         get("/metrics") { call.respondText(store.metrics(), ContentType.parse("text/plain; version=0.0.4")) }
     }
