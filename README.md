@@ -5,6 +5,7 @@ Collects QoE and engagement events from every client (`fc-contracts/schemas/qoe-
 ```sh
 QOE_ENV=dev ./gradlew run                         # http://localhost:8092
 curl localhost:8092/v1/reports/qoe
+curl "localhost:8092/v1/creator/titles/sintel/analytics?runtimeSec=888"   # creator analytics v1 (§7); QOE_MIN_SESSIONS privacy threshold, default 10
 curl "localhost:8092/v1/reports/titles/sintel/dropoff?bucketSec=10"
 curl localhost:8092/metrics                       # Prometheus; dashboard in grafana/
 k6 run load/ingest.js

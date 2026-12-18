@@ -4,6 +4,7 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
+import kotlinx.serialization.json.jsonObject
 import kotlin.io.path.readLines
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,5 +45,20 @@ class IngestApiTest {
         assertTrue("""fc_qoe_events_total{type="first_frame",platform="webos"} 1""" in m, m)
         assertTrue("""fc_qoe_ttff_ms_bucket{platform="firetv",le="1500"} 1""" in m, m)
         assertTrue("""fc_qoe_ttff_ms_bucket{platform="firetv",le="1000"} 0""" in m, m)
+    }
+}
+
+class CreatorApiTest {
+    @Test fun `creator analytics needs the title runtime`() = io.ktor.server.testing.testApplication {
+        val store = testStore(); application { module(store) }
+        kotlin.test.assertEquals(io.ktor.http.HttpStatusCode.BadRequest, client.get("/v1/creator/titles/sintel/analytics").status)
+    }
+
+    @Test fun `creator analytics returns totals only under the privacy threshold`() = io.ktor.server.testing.testApplication {
+        val store = testStore(); application { module(store, minSessions = 10) }
+        store.add(listOf(ev("session_start", 0), ev("first_frame", 500), ev("session_end", 30_500, extra = arrayOf("endReason" to "back", "positionSec" to 30.0))))
+        val body = kotlinx.serialization.json.Json.parseToJsonElement(client.get("/v1/creator/titles/sintel/analytics?runtimeSec=888").bodyAsText()).jsonObject
+        kotlin.test.assertEquals("true", body["insufficientData"].toString())
+        kotlin.test.assertTrue(body["retention"] == null || body["retention"] is kotlinx.serialization.json.JsonNull)
     }
 }

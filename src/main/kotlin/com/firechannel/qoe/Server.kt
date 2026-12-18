@@ -20,7 +20,7 @@ private val schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V2020
 private val mapper = ObjectMapper()
 const val MAX_BATCH = 500
 
-fun Application.module(store: EventStore, corsOrigins: List<String> = emptyList()) {
+fun Application.module(store: EventStore, corsOrigins: List<String> = emptyList(), minSessions: Int = 10) {
     install(ContentNegotiation) { json() }
     if (corsOrigins.isNotEmpty()) install(CORS) {
         corsOrigins.forEach { o -> val u = java.net.URI(o); allowHost(u.authority, schemes = listOf(u.scheme)) }
@@ -41,6 +41,13 @@ fun Application.module(store: EventStore, corsOrigins: List<String> = emptyList(
         get("/v1/reports/titles/{titleId}/dropoff") {
             val bucket = call.request.queryParameters["bucketSec"]?.toIntOrNull()?.coerceAtLeast(1) ?: 10
             call.respond(Analytics.dropoff(store.all(), call.parameters["titleId"]!!, bucket))
+        }
+        // Creator analytics v1 (architecture §7). runtimeSec comes from the catalog. Aggregates only, with a privacy threshold.
+        get("/v1/creator/titles/{titleId}/analytics") {
+            val runtime = call.request.queryParameters["runtimeSec"]?.toIntOrNull()?.takeIf { it > 0 }
+                ?: return@get call.respondText("""{"type":"bad_request","title":"Bad Request","status":400,"detail":"runtimeSec is required"}""",
+                    ContentType.parse("application/problem+json"), HttpStatusCode.BadRequest)
+            call.respond(CreatorAnalytics.report(store.all(), call.parameters["titleId"]!!, runtime, minSessions))
         }
         get("/v1/reports/qoe") { call.respond(Analytics.qoeByPlatform(store.all())) }
         get("/metrics") { call.respondText(store.metrics(), ContentType.parse("text/plain; version=0.0.4")) }

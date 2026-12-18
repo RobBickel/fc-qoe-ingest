@@ -22,7 +22,10 @@ object Analytics {
      * Watched intervals for ONE session, merged. Playback between two position samples counts only if the playhead moved
      * forward no faster than the wall clock allows (1.5x + 2 s slack); a jump without a seek event is not credited.
      */
-    fun watchedIntervals(sessionEvents: List<Event>): List<Pair<Double, Double>> {
+    fun watchedIntervals(sessionEvents: List<Event>): List<Pair<Double, Double>> = merge(rawIntervals(sessionEvents))
+
+    /** The same playback spans before merging: a rewatched span appears once per viewing (creator replays, §7.3). */
+    fun rawIntervals(sessionEvents: List<Event>): List<Pair<Double, Double>> {
         val raw = mutableListOf<Pair<Double, Double>>()
         var cursor: Double? = null
         var cursorTs = 0L
@@ -39,6 +42,10 @@ object Analytics {
                 }
             }
         }
+        return raw
+    }
+
+    fun merge(raw: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
         val merged = mutableListOf<Pair<Double, Double>>()
         for (iv in raw.sortedBy { it.first }) {
             val last = merged.lastOrNull()
